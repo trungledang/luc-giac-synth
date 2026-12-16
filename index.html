@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lục Giác · Bamboo &amp; Neon Pentatonic Sequencer</title>
+<meta name="description" content="Interactive Vietnamese pentatonic & lo-fi beat machine: Đàn Tranh, Sáo Trúc, T'rưng, Mõ Gỗ & rain. Impossible to play out of key. Export .WAV loops & 1080×1080 vinyl cover art.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lục Giác · Bamboo & Neon Pentatonic Sequencer">
+<meta property="og:description" content="Create hypnotic Vietnamese pentatonic & lo-fi beats right in your browser and export royalty-free .WAV loops.">
+<meta property="og:url" content="https://trungledang.github.io/luc-giac-synth/">
+<meta property="og:image" content="https://trungledang.github.io/luc-giac-synth/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://trungledang.github.io/luc-giac-synth/og-cover.png">
+<script src="./checkout-config.js"></script>
+<style>
+@font-face { font-family: 'Lora'; src: url('./fonts/Lora.ttf') format('truetype'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'BeVietnam'; src: url('./fonts/BeVietnamPro-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'BeVietnam'; src: url('./fonts/BeVietnamPro-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'BeVietnam'; src: url('./fonts/BeVietnamPro-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+
+:root {
+  --bg: #0c1211;
+  --panel: #131c1a;
+  --border: rgba(56, 217, 169, 0.22);
+  --jade: #38d9a9;
+  --gold: #f4be5e;
+  --ink: #eff5f2;
+  --muted: #98b0a8;
+  --ember: #e84c38;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'BeVietnam', 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.wrap { max-width: 1060px; margin: 0 auto; padding: 14px 16px 36px; }
+
+/* Top bar */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+}
+.brand h1 { font-family: 'Lora', Georgia, serif; font-size: 24px; color: #fff7e6; display: flex; align-items: center; gap: 8px; }
+.brand h1 span { color: var(--jade); font-size: 13px; font-family: 'BeVietnam', sans-serif; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.top-btns { display: flex; gap: 7px; flex-wrap: wrap; }
+.pill {
+  padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04);
+  color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.pill:hover { border-color: var(--jade); background: rgba(56,217,169,0.12); }
+.pill.active { background: rgba(56,217,169,0.22); border-color: var(--jade); color: #e6fff6; }
+.pill.gold { border-color: rgba(244,190,94,0.5); color: #ffe7b2; background: rgba(244,190,94,0.12); }
+
+/* Visualizer Canvas */
+.viz-box {
+  position: relative;
+  width: 100%; height: 158px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: radial-gradient(ellipse at 50% 60%, #162623 0%, #0b1110 100%);
+  margin-bottom: 14px;
+}
+#vizCanvas { width: 100%; height: 100%; display: block; }
+.viz-overlay {
+  position: absolute; top: 10px; left: 14px; right: 14px;
+  display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+}
+.viz-badge {
+  font-size: 11.5px; font-weight: 600; color: var(--gold);
+  background: rgba(12,18,17,0.72); padding: 4px 10px; border-radius: 999px;
+  border: 1px solid rgba(244,190,94,0.3);
+}
+
+/* Transport & Presets */
+.toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+}
+.transport-left, .transport-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn-play {
+  padding: 9px 18px; border-radius: 11px;
+  border: 1.5px solid #7ff2cc;
+  background: linear-gradient(135deg, #27b88d, #187a60);
+  color: #fff; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+.btn-play.playing {
+  background: linear-gradient(135deg, #e84c38, #b02819);
+  border-color: #ffad9f;
+}
+.sel {
+  padding: 7px 10px; border-radius: 9px;
+  background: #0e1615; color: var(--ink);
+  border: 1px solid var(--border); font-family: inherit; font-size: 12px; font-weight: 500;
+}
+.bpm-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.bpm-wrap input { width: 88px; accent-color: var(--jade); }
+
+/* Sequencer Grid */
+.grid-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  overflow-x: auto;
+  margin-bottom: 14px;
+}
+.seq-grid {
+  display: grid;
+  grid-template-columns: 128px repeat(16, minmax(34px, 1fr));
+  gap: 5px;
+  min-width: 720px;
+  align-items: center;
+}
+.row-label {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; font-weight: 600; color: #dcebe5;
+  padding-right: 6px;
+}
+.row-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.pad {
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: #1a2623;
+  cursor: pointer;
+  transition: transform 0.08s, background 0.1s, box-shadow 0.12s;
+}
+.pad.beat-bar { background: #202f2b; }
+.pad:hover { border-color: rgba(255,255,255,0.3); }
+.pad.on {
+  background: var(--pad-col, var(--jade));
+  border-color: rgba(255,255,255,0.65);
+  box-shadow: 0 0 12px var(--pad-col, var(--jade));
+}
+.pad.now {
+  transform: scale(1.09);
+  outline: 2px solid #fff6dc;
+}
+
+/* Exports Bar */
+.export-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+.export-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-exp {
+  padding: 9px 14px; border-radius: 10px;
+  border: 1px solid rgba(244,190,94,0.45);
+  background: rgba(244,190,94,0.14);
+  color: #ffe9ba; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.btn-exp:hover { background: rgba(244,190,94,0.24); }
+.status-msg { font-size: 12px; color: var(--jade); min-height: 16px; }
+
+/* Support / VietQR Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(8, 12, 11, 0.80);
+  backdrop-filter: blur(8px);
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-box {
+  width: min(430px, 100%);
+  background: #131c1a;
+  border: 1.5px solid rgba(56, 217, 169, 0.45);
+  border-radius: 18px;
+  padding: 22px; text-align: center;
+}
+.modal-box h3 { font-family: 'Lora', Georgia, serif; font-size: 21px; color: #fff2d8; margin-bottom: 6px; }
+.modal-box p { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+#lgQrWrap img { width: 220px; border-radius: 12px; background: #fff; padding: 6px; margin: 4px auto 8px; display: block; }
+.modal-cta {
+  width: 100%; padding: 11px 14px; border-radius: 11px;
+  border: 1px solid rgba(244,190,94,0.55);
+  background: linear-gradient(135deg, #c93b27, #962216);
+  color: #fff; font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; margin-bottom: 8px;
+}
+
+@media (max-width: 640px) {
+  .brand h1 { font-size: 20px; }
+  .viz-box { height: 126px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <h1>Lục Giác <span>Pentatonic Sequencer</span></h1>
+    </div>
+    <div class="top-btns">
+      <button class="pill" id="btnRain">🌧️ Rain: Off</button>
+      <button class="pill" id="btnShare">🔗 Share Beat</button>
+      <button class="pill gold" id="btnSupport">☕ Support / Pack</button>
+      <button class="pill" id="btnLang">EN</button>
+    </div>
+  </header>
+
+  <section class="viz-box">
+    <canvas id="vizCanvas"></canvas>
+    <div class="viz-overlay">
+      <span class="viz-badge" id="vizPreset">Old Quarter Rain · Pentatonic</span>
+      <span class="viz-badge" id="vizStep">STEP 01 / 16</span>
+    </div>
+  </section>
+
+  <section class="toolbar">
+    <div class="transport-left">
+      <button class="btn-play" id="btnPlay">▶ PLAY</button>
+      <select class="sel" id="selPreset" aria-label="Preset groove">
+        <option value="sao_meo_mist">Sao Meo · Highland Mist (Lo-Fi)</option>
+        <option value="mua_pho_co" selected>Old Quarter Rain (Lo-Fi)</option>
+        <option value="chieu_da_lat">Da Lat Dusk (Bamboo Calm)</option>
+        <option value="dem_sai_gon">Saigon Neon (Night Groove)</option>
+        <option value="phien_cho">Morning Market (Bright Folk)</option>
+      </select>
+      <select class="sel" id="selScale" aria-label="Pentatonic scale">
+        <option value="bac">Bac Pentatonic (Bright)</option>
+        <option value="nam">Nam Pentatonic (Wistful)</option>
+        <option value="oan">Oan Mode (Twilight)</option>
+        <option value="lofi">Lo-Fi Maj9 (Dreamy)</option>
+      </select>
+    </div>
+    <div class="transport-right">
+      <div class="bpm-wrap">
+        <span>BPM</span>
+        <input type="range" id="bpmRange" min="76" max="128" value="94">
+        <strong id="bpmVal" style="color:#fff;">94</strong>
+      </div>
+      <button class="pill" id="btnRandom">🎲 Random</button>
+      <button class="pill" id="btnClear">🧹 Clear</button>
+    </div>
+  </section>
+
+  <section class="grid-card">
+    <div class="seq-grid" id="seqGrid"></div>
+  </section>
+
+  <section class="export-bar">
+    <div class="export-btns">
+      <button class="btn-exp" id="btnExportWav">🎵 Export .WAV Loop (8s · 44.1kHz)</button>
+      <button class="btn-exp" id="btnExportCover">💿 Vinyl Cover (1080×1080 PNG)</button>
+    </div>
+    <div class="status-msg" id="statusMsg">Tap any pad — every note stays in pentatonic harmony.</div>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="supportModal">
+  <div class="modal-box">
+    <h3>☕ Support Lục Giác &amp; Indie Craft Studio</h3>
+    <p id="lgProdDesc">Keep this web instrument ad-free &amp; grab our 4× Blender VN Craft 3D .GLB Pack (CC0 Commercial).</p>
+    <button class="modal-cta" id="btnPolarGo">Pay via Polar.sh (Card / Apple Pay · PWYW)</button>
+    <details id="lgQrDetails" style="margin:8px 0 12px;text-align:center;">
+      <summary style="cursor:pointer;font-size:12px;color:#f4be5e;font-weight:600;">🇻🇳 In Vietnam? Pay via VietQR Bank Transfer</summary>
+      <div id="lgQrWrap" style="margin-top:8px;"></div>
+    </details>
+    <button class="pill" id="btnCloseModal" style="width:100%;">Close</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const ROWS = [
+    { id: 'dantranh', nameVi: '🎵 Đàn Tranh', nameEn: '🎵 Dan Tranh', color: '#38d9a9' },
+    { id: 'saotruc',  nameVi: '🌬️ Sáo Trúc',  nameEn: '🌬️ Bamboo Flute', color: '#f4be5e' },
+    { id: 'saomeo',   nameVi: '🌾 Sáo Mèo',   nameEn: '🌾 Sao Meo Reed', color: '#a3e635' },
+    { id: 'trung',    nameVi: '🎋 T’rưng',    nameEn: '🎋 T’rung', color: '#66d9e8' },
+    { id: 'mogo',     nameVi: '🪵 Mõ Gỗ',     nameEn: '🪵 Woodblock', color: '#f08c52' },
+    { id: 'snare',    nameVi: '🌧️ Snare',     nameEn: '🌧️ Lo-Fi Snare', color: '#e85c4a' },
+    { id: 'kick',     nameVi: '🥁 Sub Kick',  nameEn: '🥁 Sub Kick', color: '#b284ff' }
+  ];
+
+  const SCALES = {
+    bac:  [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50], // C5 D5 E5 G5 A5 C6
+    nam:  [440.00, 523.25, 587.33, 659.25, 783.99, 880.00],  // A4 C5 D5 E5 G5 A5
+    oan:  [392.00, 466.16, 523.25, 587.33, 698.46, 783.99],  // G4 Bb4 C5 D5 F5 G5
+    lofi: [329.63, 392.00, 493.88, 587.33, 659.25, 783.99]   // Em9 dreamy
+  };
+
+  const PRESETS = {
+    sao_meo_mist: {
+      bpm: 86, scale: 'nam', name: 'Sáo Mèo · Highland Mist',
+      grid: [
+        [1,0,0,0,1,0,0,1,0,0,1,0,0,0,1,0],
+        [0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0],
+        [1,0,0,1,0,0,0,0,1,0,0,0,1,0,0,0],
+        [0,0,1,0,0,1,0,0,0,0,1,0,0,1,0,0],
+        [0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0],
+        [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+        [1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0]
+      ]
+    },
+    mua_pho_co: {
+      bpm: 92, scale: 'bac', name: 'Mưa Phố Cổ',
+      grid: [
+        [1,0,0,1,0,0,1,0,1,0,0,1,0,1,0,0],
+        [0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0],
+        [0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0],
+        [0,1,0,0,1,0,0,1,0,1,0,0,1,0,0,1],
+        [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],
+        [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+        [1,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0]
+      ]
+    },
+    chieu_da_lat: {
+      bpm: 84, scale: 'nam', name: 'Chiều Đà Lạt',
+      grid: [
+        [1,0,0,0,1,0,1,0,0,0,1,0,0,1,0,0],
+        [0,0,0,1,0,0,0,0,1,0,0,0,0,0,1,0],
+        [0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0],
+        [0,1,0,0,0,1,0,1,0,1,0,0,1,0,0,0],
+        [1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0],
+        [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1],
+        [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0]
+      ]
+    },
+    dem_sai_gon: {
+      bpm: 106, scale: 'lofi', name: 'Đêm Sài Gòn',
+      grid: [
+        [1,0,1,0,0,1,0,0,1,0,0,1,0,1,0,1],
+        [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+        [0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0],
+        [0,1,0,1,0,0,1,0,0,1,0,0,0,1,1,0],
+        [0,0,1,0,0,1,0,0,0,0,1,0,0,1,0,0],
+        [0,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0],
+        [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0]
+      ]
+    },
+    phien_cho: {
+      bpm: 118, scale: 'oan', name: 'Phiên Chợ Sáng',
+      grid: [
+        [1,0,1,1,0,1,0,1,1,0,1,0,1,0,1,0],
+        [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1],
+        [1,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0],
+        [1,1,0,0,1,0,1,0,1,1,0,0,1,0,1,0],
+        [0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1],
+        [0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,0],
+        [1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0]
+      ]
+    }
+  };
+
+  let lang = (new URLSearchParams(location.search).get('lang') === 'vi' ? 'vi' : 'en');
+  let grid = PRESETS.mua_pho_co.grid.map(r => r.slice());
+  let bpm = 92;
+  let scaleKey = 'bac';
+  let playing = false;
+  let stepIdx = 0;
+  let timerId = null;
+  let rainOn = false;
+
+  // Web Audio Engine
+  let actx = null;
+  let rainNode = null, rainGain = null;
+
+  function ensureAudio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+
+  function triggerVoice(rowIdx, step) {
+    const c = ensureAudio(); if (!c) return;
+    const t = c.currentTime;
+    const sc = SCALES[scaleKey];
+    const freq = sc[(step + rowIdx * 2) % sc.length];
+
+    if (rowIdx === 0) { // Đàn Tranh pluck
+      const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle'; o2.type = 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      o2.frequency.setValueAtTime(freq * 2, t);
+      g.gain.setValueAtTime(0.18, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.48);
+      o.connect(g); o2.connect(g); g.connect(c.destination);
+      o.start(t); o2.start(t); o.stop(t + 0.5); o2.stop(t + 0.5);
+    } else if (rowIdx === 1) { // Sáo Trúc breath flute
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq * 0.5, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.55);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + 0.58);
+    } else if (rowIdx === 2) { // Sáo Mèo (Hmong Free-Reed Bamboo Flute: breath onset + highland pitch scoop + reed formant + vibrato)
+      const f0 = freq * 0.5;
+      const o1 = c.createOscillator(), o2 = c.createOscillator();
+      const g2 = c.createGain();
+      const vib = c.createOscillator(), vibG = c.createGain();
+      const formant = c.createBiquadFilter();
+      const g = c.createGain();
+      o1.type = 'triangle'; o2.type = 'sawtooth';
+      o1.frequency.setValueAtTime(f0 * 0.93, t);
+      o1.frequency.exponentialRampToValueAtTime(f0, t + 0.065);
+      o2.frequency.setValueAtTime(f0 * 0.93, t);
+      o2.frequency.exponentialRampToValueAtTime(f0, t + 0.065);
+      vib.frequency.value = 5.6;
+      vibG.gain.setValueAtTime(0.5, t);
+      vibG.gain.linearRampToValueAtTime(5.2, t + 0.22);
+      vib.connect(vibG); vibG.connect(o1.frequency); vibG.connect(o2.frequency);
+      formant.type = 'bandpass'; formant.frequency.value = 1280; formant.Q.value = 1.9;
+      g2.gain.value = 0.26;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.18, t + 0.055);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.62);
+      o1.connect(formant); o2.connect(g2); g2.connect(formant);
+      formant.connect(g); g.connect(c.destination);
+      o1.start(t); o2.start(t); vib.start(t);
+      o1.stop(t + 0.65); o2.stop(t + 0.65); vib.stop(t + 0.65);
+      // Breathy shakuhachi-style air puff onset
+      const blen = Math.floor(c.sampleRate * 0.09);
+      const bbuf = c.createBuffer(1, blen, c.sampleRate);
+      const bd = bbuf.getChannelData(0);
+      for (let i = 0; i < blen; i++) bd[i] = (Math.random() * 2 - 1) * Math.sin((i / blen) * Math.PI);
+      const bsrc = c.createBufferSource(); bsrc.buffer = bbuf;
+      const bflt = c.createBiquadFilter(); bflt.type = 'bandpass'; bflt.frequency.value = 2400; bflt.Q.value = 1.6;
+      const bg = c.createGain(); bg.gain.value = 0.055;
+      bsrc.connect(bflt); bflt.connect(bg); bg.connect(c.destination);
+      bsrc.start(t);
+    } else if (rowIdx === 3) { // T'rưng bamboo xylophone
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq * 1.5, t);
+      o.frequency.exponentialRampToValueAtTime(freq * 1.48, t + 0.14);
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + 0.19);
+    } else if (rowIdx === 4) { // Mõ Gỗ woodblock
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(780, t);
+      o.frequency.exponentialRampToValueAtTime(420, t + 0.055);
+      g.gain.setValueAtTime(0.18, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + 0.08);
+    } else if (rowIdx === 5) { // Lo-Fi Snare noise
+      const len = Math.floor(c.sampleRate * 0.12);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+      const src = c.createBufferSource(); src.buffer = buf;
+      const flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1800;
+      const g = c.createGain(); g.gain.value = 0.22;
+      src.connect(flt); flt.connect(g); g.connect(c.destination);
+      src.start(t);
+    } else if (rowIdx === 6) { // Warm Sub Kick
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(145, t);
+      o.frequency.exponentialRampToValueAtTime(46, t + 0.14);
+      g.gain.setValueAtTime(0.32, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + 0.24);
+    }
+  }
+
+  function toggleRain() {
+    const c = ensureAudio(); if (!c) return;
+    rainOn = !rainOn;
+    if (!rainNode) {
+      const len = c.sampleRate * 2;
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      let b0 = 0;
+      for (let i = 0; i < len; i++) { b0 = 0.96 * b0 + (Math.random() * 2 - 1) * 0.08; d[i] = b0; }
+      rainNode = c.createBufferSource(); rainNode.buffer = buf; rainNode.loop = true;
+      rainGain = c.createGain(); rainGain.gain.value = 0;
+      rainNode.connect(rainGain); rainGain.connect(c.destination);
+      rainNode.start();
+    }
+    rainGain.gain.setTargetAtTime(rainOn ? 0.25 : 0.0, c.currentTime, 0.2);
+    document.getElementById('btnRain').classList.toggle('active', rainOn);
+    document.getElementById('btnRain').textContent = lang === 'vi'
+      ? (rainOn ? '🌧️ Mưa Phố: Bật' : '🌧️ Mưa Phố: Tắt')
+      : (rainOn ? '🌧️ Rain: On' : '🌧️ Rain: Off');
+  }
+
+  // Generative Canvas Visualizer
+  const canvas = document.getElementById('vizCanvas');
+  const vctx = canvas.getContext('2d');
+  const ripples = [];
+
+  function resizeViz() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = Math.max(300, Math.floor(rect.width * 2));
+    canvas.height = Math.max(120, Math.floor(rect.height * 2));
+  }
+  resizeViz();
+  window.addEventListener('resize', resizeViz);
+
+  function spawnRipple(rowIdx, step) {
+    const x = ((step + 0.5) / 16) * canvas.width;
+    const y = ((rowIdx + 0.7) / (ROWS.length + 1)) * canvas.height;
+    ripples.push({ x, y, r: 8, maxR: 88 + (ROWS.length - 1 - rowIdx) * 16, color: ROWS[rowIdx].color, alpha: 0.95 });
+  }
+
+  function renderViz() {
+    vctx.fillStyle = 'rgba(11, 17, 16, 0.22)';
+    vctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle playhead vertical beam
+    const px = ((stepIdx + 0.5) / 16) * canvas.width;
+    vctx.strokeStyle = playing ? 'rgba(56, 217, 169, 0.35)' : 'rgba(255,255,255,0.06)';
+    vctx.lineWidth = 3;
+    vctx.beginPath(); vctx.moveTo(px, 0); vctx.lineTo(px, canvas.height); vctx.stroke();
+
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += 2.6;
+      rp.alpha *= 0.945;
+      vctx.strokeStyle = rp.color;
+      vctx.globalAlpha = Math.max(0, rp.alpha);
+      vctx.lineWidth = 3.2;
+      vctx.beginPath();
+      vctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      vctx.stroke();
+      vctx.globalAlpha = 1;
+      if (rp.alpha < 0.03 || rp.r > rp.maxR) ripples.splice(i, 1);
+    }
+    requestAnimationFrame(renderViz);
+  }
+  renderViz();
+
+  // Build Sequencer Grid
+  function renderGrid() {
+    const el = document.getElementById('seqGrid');
+    el.innerHTML = '';
+    ROWS.forEach((row, rIdx) => {
+      const lbl = document.createElement('div');
+      lbl.className = 'row-label';
+      lbl.innerHTML = `<span class="row-dot" style="background:${row.color}"></span><span>${lang === 'vi' ? row.nameVi : row.nameEn}</span>`;
+      el.appendChild(lbl);
+
+      for (let s = 0; s < 16; s++) {
+        const pad = document.createElement('button');
+        pad.className = 'pad' + (s % 4 === 0 ? ' beat-bar' : '') + (grid[rIdx][s] ? ' on' : '');
+        pad.style.setProperty('--pad-col', row.color);
+        pad.dataset.r = rIdx;
+        pad.dataset.s = s;
+        pad.addEventListener('click', () => {
+          grid[rIdx][s] = grid[rIdx][s] ? 0 : 1;
+          pad.classList.toggle('on', Boolean(grid[rIdx][s]));
+          if (grid[rIdx][s]) {
+            triggerVoice(rIdx, s);
+            spawnRipple(rIdx, s);
+          }
+        });
+        el.appendChild(pad);
+      }
+    });
+  }
+
+  function tickStep() {
+    document.querySelectorAll('.pad.now').forEach(p => p.classList.remove('now'));
+    document.querySelectorAll(`.pad[data-s="${stepIdx}"]`).forEach(p => p.classList.add('now'));
+    document.getElementById('vizStep').textContent = `STEP ${String(stepIdx + 1).padStart(2, '0')} / 16`;
+
+    for (let r = 0; r < ROWS.length; r++) {
+      if (grid[r][stepIdx]) {
+        triggerVoice(r, stepIdx);
+        spawnRipple(r, stepIdx);
+      }
+    }
+    stepIdx = (stepIdx + 1) % 16;
+  }
+
+  function startStop() {
+    ensureAudio();
+    playing = !playing;
+    const btn = document.getElementById('btnPlay');
+    btn.classList.toggle('playing', playing);
+    btn.textContent = playing ? (lang === 'vi' ? '⏹ DỪNG' : '⏹ STOP') : (lang === 'vi' ? '▶ PHÁT NHẠC' : '▶ PLAY');
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    if (playing) {
+      stepIdx = 0;
+      tickStep();
+      const stepMs = (60 / bpm / 4) * 1000;
+      timerId = setInterval(tickStep, stepMs);
+    } else {
+      document.querySelectorAll('.pad.now').forEach(p => p.classList.remove('now'));
+    }
+  }
+
+  // Offline Pure-JS 16-bit 44.1kHz WAV Loop Exporter (2 bars = 32 steps)
+  function exportWavLoop() {
+    const sr = 44100;
+    const stepSec = 60 / bpm / 4;
+    const totalSteps = 32;
+    const totalSamples = Math.floor(sr * stepSec * totalSteps);
+    const mix = new Float32Array(totalSamples);
+    const sc = SCALES[scaleKey];
+
+    for (let st = 0; st < totalSteps; st++) {
+      const sMod = st % 16;
+      const startSample = Math.floor(st * stepSec * sr);
+      for (let r = 0; r < ROWS.length; r++) {
+        if (!grid[r][sMod]) continue;
+        const freq = sc[(sMod + r * 2) % sc.length];
+        const dur = r === 6 ? 0.22 : (r === 5 ? 0.11 : (r === 4 ? 0.07 : (r === 2 ? 0.58 : 0.42)));
+        const nSamp = Math.min(Math.floor(dur * sr), totalSamples - startSample);
+        for (let i = 0; i < nSamp; i++) {
+          const lt = i / sr;
+          let v = 0;
+          if (r === 0) v = (Math.sin(2 * Math.PI * freq * lt) + 0.35 * Math.sin(4 * Math.PI * freq * lt)) * Math.exp(-lt * 6.5) * 0.24;
+          else if (r === 1) v = Math.sin(2 * Math.PI * (freq * 0.5) * lt) * Math.min(1, lt / 0.05) * Math.exp(-lt * 4.0) * 0.18;
+          else if (r === 2) {
+            const glide = 1 - 0.07 * Math.exp(-lt * 28);
+            const fInst = (freq * 0.5) * glide + 4.2 * Math.sin(2 * Math.PI * 5.6 * lt) * Math.min(1, lt / 0.2);
+            const ph = 2 * Math.PI * fInst * lt;
+            const reed = Math.sin(ph) + 0.34 * Math.sin(3 * ph) + 0.14 * Math.sin(5 * ph);
+            const breath = lt < 0.09 ? (((Math.sin(i * 19.13) * 43758.5453) % 1) * Math.sin((lt / 0.09) * Math.PI) * 0.12) : 0;
+            v = (reed * 0.14 + breath) * Math.min(1, lt / 0.05) * Math.exp(-lt * 3.4);
+          }
+          else if (r === 3) v = Math.sin(2 * Math.PI * (freq * 1.5) * lt) * Math.exp(-lt * 14.0) * 0.22;
+          else if (r === 4) v = Math.sin(2 * Math.PI * (760 - 300 * lt / 0.07) * lt) * Math.exp(-lt * 34.0) * 0.24;
+          else if (r === 5) v = ((Math.sin(i * 12.9898) * 43758.5453) % 1) * Math.exp(-lt * 26.0) * 0.18;
+          else if (r === 6) v = Math.sin(2 * Math.PI * (48 + 92 * Math.exp(-lt * 22)) * lt) * Math.exp(-lt * 11.0) * 0.36;
+          mix[startSample + i] += v;
+        }
+      }
+    }
+
+    // Normalize & encode RIFF WAVE PCM 16-bit
+    let peak = 0.001;
+    for (let i = 0; i < totalSamples; i++) peak = Math.max(peak, Math.abs(mix[i]));
+    const norm = 0.88 / peak;
+    const buf = new ArrayBuffer(44 + totalSamples * 2);
+    const dv = new DataView(buf);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF'); dv.setUint32(4, 36 + totalSamples * 2, true);
+    writeStr(8, 'WAVE'); writeStr(12, 'fmt '); dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true);
+    dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    writeStr(36, 'data'); dv.setUint32(40, totalSamples * 2, true);
+    let o = 44;
+    for (let i = 0; i < totalSamples; i++) {
+      const s = Math.max(-1, Math.min(1, mix[i] * norm));
+      dv.setInt16(o, s < 0 ? s * 32768 : s * 32767, true);
+      o += 2;
+    }
+    const blob = new Blob([buf], { type: 'audio/wav' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `LucGiac-Pentatonic-${bpm}bpm.wav`;
+    a.click();
+    document.getElementById('statusMsg').textContent = lang === 'vi'
+      ? `Đã xuất file âm thanh LucGiac-Pentatonic-${bpm}bpm.wav (44.1kHz)!`
+      : `Exported LucGiac-Pentatonic-${bpm}bpm.wav (44.1kHz)!`;
+  }
+
+  // Export 1080x1080 Vinyl Album Cover PNG
+  function exportAlbumCover() {
+    const S = 1080;
+    const c = document.createElement('canvas'); c.width = S; c.height = S;
+    const ctx = c.getContext('2d');
+    const bg = ctx.createRadialGradient(S / 2, S / 2, 40, S / 2, S / 2, S * 0.72);
+    bg.addColorStop(0, '#182b27'); bg.addColorStop(1, '#090e0d');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, S, S);
+
+    // Outer gold lacquer frame
+    ctx.strokeStyle = 'rgba(244, 190, 94, 0.55)'; ctx.lineWidth = 4;
+    ctx.strokeRect(42, 42, S - 84, S - 84);
+
+    // Radial step mandala representing the user's exact 7x16 beat!
+    const cx = S / 2, cy = S / 2 - 20;
+    for (let r = 0; r < ROWS.length; r++) {
+      const rad = 96 + r * 43;
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+      for (let s = 0; s < 16; s++) {
+        const ang = (s / 16) * Math.PI * 2 - Math.PI / 2;
+        const x = cx + Math.cos(ang) * rad;
+        const y = cy + Math.sin(ang) * rad;
+        ctx.beginPath();
+        ctx.arc(x, y, grid[r][s] ? 13 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = grid[r][s] ? ROWS[r].color : 'rgba(255,255,255,0.16)';
+        ctx.fill();
+      }
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f4be5e'; ctx.font = '600 24px BeVietnam, sans-serif';
+    ctx.fillText('LỤC GIÁC · PENTATONIC BEAT EDITION', S / 2, 108);
+    ctx.fillStyle = '#fff5e2'; ctx.font = '700 54px Lora, Georgia, serif';
+    const presetName = document.getElementById('selPreset').selectedOptions[0].textContent.split('(')[0].trim();
+    ctx.fillText(presetName, S / 2, S - 122);
+    ctx.fillStyle = '#8eb5a9'; ctx.font = '600 22px monospace';
+    ctx.fillText(`${bpm} BPM · ${scaleKey.toUpperCase()} · trungledang.github.io/luc-giac-synth`, S / 2, S - 74);
+
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = `LucGiac-Cover-${bpm}bpm.png`;
+    a.click();
+    document.getElementById('statusMsg').textContent = lang === 'vi'
+      ? 'Đã tải Ảnh Bìa Đĩa 1080×1080 PNG!'
+      : 'Downloaded 1080×1080 Vinyl Album Cover PNG!';
+  }
+
+  function shareBeatUrl() {
+    const bits = grid.map(r => r.join('')).join('-');
+    const hash = `#b=${bpm}_${scaleKey}_${bits}`;
+    history.replaceState(null, '', hash);
+    if (navigator.clipboard) navigator.clipboard.writeText(location.href).catch(() => {});
+    document.getElementById('statusMsg').textContent = lang === 'vi'
+      ? 'Đã tạo link chia sẻ beat trên thanh địa chỉ!'
+      : 'Beat share link updated in URL & copied!';
+  }
+
+  // Load ?preset=... query param or shared #b=... beat from URL
+  const _urlPreset = new URLSearchParams(location.search).get('preset');
+  if (_urlPreset && PRESETS[_urlPreset]) {
+    const p = PRESETS[_urlPreset];
+    grid = p.grid.map(r => r.slice());
+    bpm = p.bpm; scaleKey = p.scale;
+    document.getElementById('selPreset').value = _urlPreset;
+    document.getElementById('bpmRange').value = bpm;
+    document.getElementById('bpmVal').textContent = bpm;
+    document.getElementById('selScale').value = scaleKey;
+    document.getElementById('vizPreset').textContent = `${p.name} · ${scaleKey.toUpperCase()}`;
+  }
+  if (location.hash.startsWith('#b=')) {
+    try {
+      const parts = location.hash.slice(3).split('_');
+      if (parts.length === 3) {
+        bpm = Math.max(76, Math.min(128, Number(parts[0]) || 94));
+        if (SCALES[parts[1]]) scaleKey = parts[1];
+        const rows = parts[2].split('-');
+        if (rows.length === 7) grid = rows.map(rs => rs.slice(0, 16).split('').map(ch => ch === '1' ? 1 : 0));
+        else if (rows.length === 6) {
+          const parsed = rows.map(rs => rs.slice(0, 16).split('').map(ch => ch === '1' ? 1 : 0));
+          parsed.splice(2, 0, Array(16).fill(0));
+          grid = parsed;
+        }
+      }
+    } catch {}
+  }
+
+  // Bind UI
+  document.getElementById('btnPlay').addEventListener('click', startStop);
+  document.getElementById('btnRain').addEventListener('click', toggleRain);
+  document.getElementById('btnExportWav').addEventListener('click', exportWavLoop);
+  document.getElementById('btnExportCover').addEventListener('click', exportAlbumCover);
+  document.getElementById('btnShare').addEventListener('click', shareBeatUrl);
+  document.getElementById('selPreset').addEventListener('change', (e) => {
+    const p = PRESETS[e.target.value]; if (!p) return;
+    grid = p.grid.map(r => r.slice());
+    bpm = p.bpm; scaleKey = p.scale;
+    document.getElementById('bpmRange').value = bpm;
+    document.getElementById('bpmVal').textContent = bpm;
+    document.getElementById('selScale').value = scaleKey;
+    document.getElementById('vizPreset').textContent = `${p.name} · ${scaleKey.toUpperCase()}`;
+    renderGrid();
+    if (playing) { startStop(); startStop(); }
+  });
+  document.getElementById('selScale').addEventListener('change', (e) => {
+    scaleKey = e.target.value;
+    document.getElementById('vizPreset').textContent = `${document.getElementById('selPreset').selectedOptions[0].textContent.split('(')[0].trim()} · ${scaleKey.toUpperCase()}`;
+  });
+  document.getElementById('bpmRange').addEventListener('input', (e) => {
+    bpm = Number(e.target.value);
+    document.getElementById('bpmVal').textContent = bpm;
+    if (playing) { clearInterval(timerId); timerId = setInterval(tickStep, (60 / bpm / 4) * 1000); }
+  });
+  document.getElementById('btnRandom').addEventListener('click', () => {
+    const probs = [0.34, 0.20, 0.22, 0.28, 0.24, 0.18, 0.28];
+    grid = probs.map(pr => Array.from({ length: 16 }, () => (Math.random() < pr ? 1 : 0)));
+    renderGrid();
+  });
+  document.getElementById('btnClear').addEventListener('click', () => {
+    grid = Array.from({ length: ROWS.length }, () => Array(16).fill(0));
+    renderGrid();
+  });
+  document.getElementById('btnLang').addEventListener('click', () => {
+    lang = lang === 'vi' ? 'en' : 'vi';
+    document.getElementById('btnLang').textContent = lang.toUpperCase();
+    document.getElementById('btnPlay').textContent = playing ? (lang === 'vi' ? '⏹ DỪNG' : '⏹ STOP') : (lang === 'vi' ? '▶ PHÁT NHẠC' : '▶ PLAY');
+    renderGrid();
+  });
+
+  // Support / VietQR modal
+  const modal = document.getElementById('supportModal');
+  document.getElementById('btnSupport').addEventListener('click', () => {
+    const cfg = window.STUDIO_CHECKOUT || {};
+    const wrap = document.getElementById('lgQrWrap');
+    wrap.innerHTML = '';
+    if (window.STUDIO_BUILD_VIETQR_URL) {
+      const u = window.STUDIO_BUILD_VIETQR_URL(cfg);
+      if (u) wrap.innerHTML = `<img src="${u}" alt="VietQR"><div style="font-size:11.5px;color:#f4be5e;margin-bottom:10px;">Quét VietQR ủng hộ (49.000đ · ${cfg.vndMemo || 'LUCGIAC'})</div>`;
+    }
+    modal.classList.add('open');
+  });
+  document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.remove('open'));
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+  document.getElementById('btnPolarGo').addEventListener('click', () => {
+    const cfg = window.STUDIO_CHECKOUT || {};
+    if (cfg.polarUrl) window.open(cfg.polarUrl, '_blank', 'noopener');
+  });
+
+  renderGrid();
+})();
+</script>
+<script src="./telemetry.js" defer></script>
+</body>
+</html>
